@@ -1,0 +1,6 @@
+{"id": "race-basis-01", "op": "root", "data": {"call": "checkout", "service": "front", "starts": 0, "deadline": 100, "retained": 10}}
+{"id": "race-basis-02", "op": "split", "data": {"fanout": "first", "parent": "checkout", "at": 5, "children": [{"call": "billing", "service": "billing", "minimum": 25, "cap": 55, "weight": 2, "retained": 5}, {"call": "analytics", "service": "analytics", "minimum": 15, "cap": 35, "weight": 1, "retained": 3}]}}
+{"id": "race-basis-03", "op": "split", "data": {"fanout": "inner", "parent": "billing", "at": 10, "children": [{"call": "tax", "service": "tax_svc", "minimum": 15, "cap": 28, "weight": 1, "retained": 0}, {"call": "receipt", "service": "receipt_svc", "minimum": 8, "cap": 22, "weight": 1, "retained": 0}]}}
+{"id": "race-basis-04", "op": "policy", "data": {"service": "tax_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "race-basis-05", "op": "policy", "data": {"service": "receipt_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "race-basis-06", "op": "policy", "data": {"service": "analytics", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}

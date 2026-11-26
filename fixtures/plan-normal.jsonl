@@ -1,0 +1,4 @@
+{"id": "plan-normal-01", "op": "root", "data": {"call": "checkout", "service": "front", "starts": 0, "deadline": 100, "retained": 10}}
+{"id": "plan-normal-02", "op": "split", "data": {"fanout": "first", "parent": "checkout", "at": 5, "children": [{"call": "billing", "service": "billing", "minimum": 25, "cap": 55, "weight": 2, "retained": 5}, {"call": "analytics", "service": "analytics", "minimum": 15, "cap": 35, "weight": 1, "retained": 3}]}}
+{"id": "plan-normal-03", "op": "split", "data": {"fanout": "inner", "parent": "billing", "at": 10, "children": [{"call": "tax", "service": "tax_svc", "minimum": 15, "cap": 28, "weight": 1, "retained": 0}, {"call": "receipt", "service": "receipt_svc", "minimum": 8, "cap": 22, "weight": 1, "retained": 0}]}}
+{"id": "plan-normal-04", "op": "release", "data": {"call": "receipt", "at": 11}}

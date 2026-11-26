@@ -1,0 +1,3 @@
+{"id": "commit-failure-01", "op": "declare", "data": {"root": "checkout", "at": 11, "mandatory": ["tax", "receipt"], "optional": ["analytics"], "quorum": 1}}
+{"id": "commit-failure-02", "op": "seal", "data": {"root": "checkout", "at": 20}}
+{"id": "commit-failure-03", "op": "seal", "data": {"root": "checkout", "at": 101}}

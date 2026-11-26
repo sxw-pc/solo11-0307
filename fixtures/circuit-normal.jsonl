@@ -1,0 +1,2 @@
+{"id": "circuit-normal-01", "op": "policy", "data": {"service": "tax_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "circuit-normal-02", "op": "permit", "data": {"service": "tax_svc", "at": 2}}

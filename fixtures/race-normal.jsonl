@@ -1,0 +1,3 @@
+{"id": "race-normal-01", "op": "start", "data": {"call": "receipt", "attempt": "primary-fixture", "kind": "primary", "at": 12}}
+{"id": "race-normal-02", "op": "start", "data": {"call": "receipt", "attempt": "hedge-fixture", "kind": "hedge", "at": 15, "hedge_after": 3}}
+{"id": "race-normal-03", "op": "finish", "data": {"attempt": "hedge-fixture", "finished": 16, "arrived": 17, "outcome": "success", "payload": "ready"}}

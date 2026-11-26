@@ -1,0 +1,6 @@
+{"id": "circuit-failure-01", "op": "policy", "data": {"service": "tax_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "circuit-failure-02", "op": "sample", "data": {"sample": "slow1", "service": "tax_svc", "observed": 1, "ingested": 2, "outcome": "timeout"}}
+{"id": "circuit-failure-03", "op": "sample", "data": {"sample": "slow2", "service": "tax_svc", "observed": 2, "ingested": 3, "outcome": "timeout"}}
+{"id": "circuit-failure-04", "op": "permit", "data": {"service": "tax_svc", "at": 7}}
+{"id": "circuit-failure-05", "op": "permit", "data": {"service": "tax_svc", "at": 12, "token": "trial"}}
+{"id": "circuit-failure-06", "op": "probe_result", "data": {"token": "trial", "at": 19, "outcome": "success"}}

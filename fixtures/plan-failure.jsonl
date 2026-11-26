@@ -1,0 +1,2 @@
+{"id": "plan-failure-01", "op": "root", "data": {"call": "checkout", "service": "front", "starts": 0, "deadline": 100, "retained": 10}}
+{"id": "plan-failure-02", "op": "split", "data": {"fanout": "oversubscribed", "parent": "checkout", "at": 6, "children": [{"call": "huge", "service": "billing", "minimum": 90, "cap": 90, "weight": 1, "retained": 0}]}}

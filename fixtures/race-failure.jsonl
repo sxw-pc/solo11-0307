@@ -1,0 +1,4 @@
+{"id": "race-failure-01", "op": "start", "data": {"call": "receipt", "attempt": "race-early", "kind": "primary", "at": 12}}
+{"id": "race-failure-02", "op": "finish", "data": {"attempt": "race-early", "finished": 23, "arrived": 29, "outcome": "success", "payload": "late", "effect": "stale-receipt-write"}}
+{"id": "race-failure-03", "op": "compensate", "data": {"effect": "stale-receipt-write", "at": 30, "success": false, "receipt": "retry"}}
+{"id": "race-failure-04", "op": "compensate", "data": {"effect": "stale-receipt-write", "at": 31, "success": true, "receipt": "done"}}

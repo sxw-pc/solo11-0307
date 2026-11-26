@@ -1,0 +1,2 @@
+{"id": "commit-normal-01", "op": "declare", "data": {"root": "checkout", "at": 11, "mandatory": ["tax", "receipt"], "optional": ["analytics"], "quorum": 0}}
+{"id": "commit-normal-02", "op": "seal", "data": {"root": "checkout", "at": 25}}

@@ -1,0 +1,23 @@
+{"id": "demo-01", "op": "root", "data": {"call": "checkout", "service": "front", "starts": 0, "deadline": 100, "retained": 10}}
+{"id": "demo-02", "op": "split", "data": {"fanout": "first", "parent": "checkout", "at": 5, "children": [{"call": "billing", "service": "billing", "minimum": 25, "cap": 55, "weight": 2, "retained": 5}, {"call": "analytics", "service": "analytics", "minimum": 15, "cap": 35, "weight": 1, "retained": 3}]}}
+{"id": "demo-03", "op": "split", "data": {"fanout": "inner", "parent": "billing", "at": 10, "children": [{"call": "tax", "service": "tax_svc", "minimum": 15, "cap": 28, "weight": 1, "retained": 0}, {"call": "receipt", "service": "receipt_svc", "minimum": 8, "cap": 22, "weight": 1, "retained": 0}]}}
+{"id": "demo-04", "op": "policy", "data": {"service": "tax_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "demo-05", "op": "policy", "data": {"service": "receipt_svc", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "demo-06", "op": "policy", "data": {"service": "analytics", "revision": 1, "effective": 0, "bucket": 10, "lookback": 3, "minimum": 2, "failure_pct": 60, "cooldown": 5, "probe_ms": 7}}
+{"id": "demo-07", "op": "sample", "data": {"sample": "slow1", "service": "tax_svc", "observed": 1, "ingested": 2, "outcome": "timeout"}}
+{"id": "demo-08", "op": "sample", "data": {"sample": "slow2", "service": "tax_svc", "observed": 2, "ingested": 3, "outcome": "timeout"}}
+{"id": "demo-09", "op": "declare", "data": {"root": "checkout", "at": 11, "mandatory": ["tax", "receipt"], "optional": ["analytics"], "quorum": 1}}
+{"id": "demo-10", "op": "start", "data": {"call": "tax", "attempt": "tax-blocked", "kind": "primary", "at": 12}}
+{"id": "demo-11", "op": "start", "data": {"call": "receipt", "attempt": "receipt-primary", "kind": "primary", "at": 12}}
+{"id": "demo-12", "op": "start", "data": {"call": "analytics", "attempt": "analytics-primary", "kind": "primary", "at": 12}}
+{"id": "demo-13", "op": "start", "data": {"call": "receipt", "attempt": "receipt-hedge", "kind": "hedge", "at": 15, "hedge_after": 3}}
+{"id": "demo-14", "op": "start", "data": {"call": "tax", "attempt": "tax-probe", "kind": "primary", "at": 17, "probe_token": "probe-tax"}}
+{"id": "demo-15", "op": "finish", "data": {"attempt": "receipt-hedge", "finished": 16, "arrived": 17, "outcome": "success", "payload": "printed", "effect": "receipt-write"}}
+{"id": "demo-16", "op": "finish", "data": {"attempt": "receipt-primary", "finished": 16, "arrived": 19, "outcome": "success", "payload": "late-print", "effect": "stale-receipt-write"}}
+{"id": "demo-17", "op": "finish", "data": {"attempt": "tax-probe", "finished": 19, "arrived": 20, "outcome": "success", "payload": "tax-quote"}}
+{"id": "demo-18", "op": "finish", "data": {"attempt": "analytics-primary", "finished": 20, "arrived": 21, "outcome": "success", "payload": "scored"}}
+{"id": "demo-19", "op": "seal", "data": {"root": "checkout", "at": 22}}
+{"id": "demo-20", "op": "compensate", "data": {"effect": "stale-receipt-write", "at": 23, "success": false, "receipt": "undo-failed"}}
+{"id": "demo-21", "op": "seal", "data": {"root": "checkout", "at": 23}}
+{"id": "demo-22", "op": "compensate", "data": {"effect": "stale-receipt-write", "at": 24, "success": true, "receipt": "undo-confirmed"}}
+{"id": "demo-23", "op": "seal", "data": {"root": "checkout", "at": 25}}
