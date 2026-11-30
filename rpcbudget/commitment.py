@@ -77,11 +77,13 @@ def terminal_evidence(db, root, at, selected):
 
 def retire_unused(db, root, selected, at):
     """A per-call winner can still be outside the caller's final accepted outcome."""
-    for work in db.execute(SCOPE + """SELECT a.* FROM attempts a JOIN winners w ON w.attempt=a.attempt
-        JOIN scope s ON s.call=a.call WHERE a.effect IS NOT NULL AND a.arrived<=?""",(root,at)):
+    for work in db.execute(SCOPE + """SELECT a.*, e.domain AS domain FROM attempts a
+        JOIN winners w ON w.attempt=a.attempt
+        JOIN scope s ON s.call=a.call JOIN envelopes e ON e.call=a.call
+        WHERE a.effect IS NOT NULL AND a.arrived<=?""",(root,at)):
         if work["attempt"] not in selected:
-            db.execute("INSERT OR IGNORE INTO undo_obligations VALUES(?,?,?,?,0,'pending',NULL)",
-                       (work["effect"],work["attempt"],at,at))
+            db.execute("INSERT OR IGNORE INTO undo_obligations VALUES(?,?,?,?,0,'pending',NULL,?)",
+                       (work["effect"],work["attempt"],at,at,work["domain"]))
 
 
 def seal(db, root, at):
@@ -93,6 +95,10 @@ def seal(db, root, at):
     basis = row(db,"SELECT * FROM outcome_contracts WHERE root=?",root)
     if not basis or at < basis["declared"]:
         return result("commitment_unavailable",root=root)
+    from .race import clock_seal_check
+    conflict = clock_seal_check(db, root, at)
+    if conflict is not None:
+        return conflict
     proposal = row(db,"SELECT * FROM outcome_proposals WHERE root=?",root)
     if proposal is None:
         candidate = propose(db,root,at,basis)
