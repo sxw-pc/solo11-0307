@@ -9,8 +9,11 @@ OPERATIONS = {
     "policy": ("circuit", circuit.policy), "sample": ("circuit", circuit.sample),
     "permit": ("circuit", circuit.permit), "probe_result": ("circuit", circuit.probe_result),
     "start": ("race", race.start), "finish": ("race", race.finish),
-    "compensate": ("race", race.compensate), "declare": ("commit", commitment.declare),
+    "compensate": ("race", race.compensate),
+    "enroll_authority": ("race", race.enroll_authority),
+    "declare": ("commit", commitment.declare),
     "seal": ("commit", commitment.seal),
+    "authorize_write": ("commit", commitment.authorize_write),
 }
 
 

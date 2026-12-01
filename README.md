@@ -21,8 +21,8 @@ python -B -m unittest discover -s tests -v
 | --- | --- | --- |
 | `plan` | `root` 开根包络，`split` 按最低保留、权重和上限分配，`release` 回收子包络剩余 | `envelopes`、`fanouts` |
 | `circuit` | `policy` 定义修订，`sample` 放入时间桶，`permit` 推演门禁，`probe_result` 结算探测租约 | `circuit_policies`、`observations`、`circuit_states`、`probes` |
-| `race` | `start` 申请主调用或对冲，`finish` 选中首个合格结果，`compensate` 确认副作用撤销 | `attempts`、`winners`、`undo_obligations`、`undo_receipts` |
-| `commit` | `declare` 固定必需与可选调用集合，`seal` 冻结接受集、等待清理并发布结论 | `outcome_contracts`、`outcome_proposals`、`commitments` |
+| `race` | `start` 申请主调用或对冲，`finish` 选中首个合格结果并可登记带部署证明的候选，`compensate` 确认副作用撤销，`enroll_authority` 登记合成证明权威 | `attempts`、`winners`、`undo_obligations`、`undo_receipts`、`attestation_authorities`、`attested_candidates` |
+| `commit` | `declare` 固定必需与可选调用集合（可声明语义角色和授权陈旧窗口），`seal` 冻结接受集、等待清理并发布结论，`authorize_write` 按已发布整包判定当前部署写权限 | `outcome_contracts`、`role_contracts`、`outcome_proposals`、`commitments` |
 
 各组均有 `fixtures/<group>-normal.jsonl` 和 `-failure.jsonl`。每个例子使用新库。`plan` 与 `circuit` 可直接运行相应夹具。`race` 先 `apply fixtures/race-basis.jsonl`。`commit` 先 `apply fixtures/commit-basis.jsonl`。随后例如运行：
 
@@ -37,6 +37,9 @@ python -B -m rpcbudget --db receipt.sqlite race fixtures/race-failure.jsonl
 - 熔断按服务及生效修订隔离，只看准入时刻前已收到的桶内证据。桶数含当前桶。滚出接收窗口的样本有证据但不计票。冷却结束只能租出一个探测凭据，到期、换代及回执时间倒退均被拒绝。成功探测清除先前故障窗口的有效影响。
 - 一次调用最多一个主尝试和一个对冲，对冲必须等待阈值且主尝试尚未终结。抵达时刻必须严格早于子包络截止，探测尝试还须通过租约结算。先抵达的合格结果赢，同一抵达时刻按事务先后决定。失败、迟到、未获接受结果上的副作用仍有撤销责任。在调用方封存前允许报告在途尝试的真实结果。`cancelled` 表示有合成的无副作用确认。
 - 根合约仅验收声明过的后代，所有必需调用和可选法定数量都达标才可冻结成功。截止期未达标时冻结拒绝。冻结后停止接受新工作和候选结果，开放的尝试必须终结，接受集之外的副作用必须有撤销确认。发布凭据后不可改写。
+- 声明语义角色（`config`、`cert`）的合约按角色受证候选形成接受集：整包只在每个必需角色都有候选、且全部候选同属一个部署域和同一个受证快照纪元时才相干。一次根读取只接受两个语义角色，每角色两个候选（主尝试与对冲）。配置与证书分属部署 12 与 11 时，即使两条回复各自成功也拼不出真实部署而被拒；两个服务碰巧相同的自有版本号不会合并部署。候选必须进入与其受证角色相同的槽位，备用不能冒充另一角色凑数。
+- 候选的部署证明是可信合成凭据：`enroll_authority` 登记权威后，由 `mint_credential` 用 HMAC-SHA256 对部署域、快照纪元、层级（`live`/`cache`）、新鲜窗口和尝试绑定签名，`finish` 只接受签名合法、权威已知、绑定到本尝试且时间不晚于抵达时刻的凭据；不读取真实配置或证书服务。层级不可互换：全 `live` 才是当前部署；全 `cache` 且在 `allow_stale`/`max_staleness` 授权窗口与自身新鲜期内，才发布明确标作该部署的降级整包，降级属性随证据保留。混合层级、超授权陈旧或超出新鲜期都不发布；可选法定数量是固定合约，降级不会把它调小。
+- `seal` 发布的整包不可就地改写：旧部署整包封存后，新部署的单个角色抵达不能替换包内凭据，必须用新根合约重新组成完整部署、重新受证后另行发布，旧包仍是旧包。`authorize_write` 只对未降级的 `live` 整包授予当前部署写权限；授权陈旧整包与无受证的旧合约均为只读。不带语义角色的原合约完全保持既有 winner/quorum 语义。
 
 ## 证据
 
