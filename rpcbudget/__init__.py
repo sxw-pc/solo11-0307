@@ -6,6 +6,8 @@ GROUPS = ("plan", "circuit", "race", "commit")
 SCHEMA = plan.SCHEMA + circuit.SCHEMA + race.SCHEMA + commitment.SCHEMA
 OPERATIONS = {
     "root": ("plan", plan.root), "split": ("plan", plan.split), "release": ("plan", plan.release),
+    "negotiate": ("plan", plan.negotiate),
+    "accept_shortening": ("plan", plan.accept_shortening),
     "policy": ("circuit", circuit.policy), "sample": ("circuit", circuit.sample),
     "permit": ("circuit", circuit.permit), "probe_result": ("circuit", circuit.probe_result),
     "start": ("race", race.start), "finish": ("race", race.finish),

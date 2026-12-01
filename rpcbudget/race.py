@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS attempts(
 );
 CREATE UNIQUE INDEX IF NOT EXISTS one_primary ON attempts(call) WHERE kind='primary';
 CREATE UNIQUE INDEX IF NOT EXISTS one_hedge ON attempts(call) WHERE kind='hedge';
+CREATE TABLE IF NOT EXISTS attempt_terms(
+    attempt TEXT PRIMARY KEY REFERENCES attempts(attempt),
+    deadline INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS winners(
     call TEXT PRIMARY KEY REFERENCES envelopes(call), attempt TEXT UNIQUE REFERENCES attempts(attempt),
     selected_at INTEGER NOT NULL, payload TEXT NOT NULL
@@ -39,7 +43,8 @@ def start(db, call, attempt, kind, at, hedge_after=0, probe_token=None):
     if row(db,"SELECT 1 FROM attempts WHERE attempt=?",attempt):
         raise Invalid("attempt already exists")
     basis = plan.envelope(db,call)
-    if not basis or basis["released_at"] is not None or not basis["starts"] <= at < basis["deadline"]:
+    term = plan.effective_deadline(db, call) if basis else None
+    if not basis or basis["released_at"] is not None or not basis["starts"] <= at < term:
         return result("deadline_fenced", attempt=attempt)
     if at < (plan.latest_activity(db,call) or 0):
         return result("attempt_stale", attempt=attempt)
@@ -57,7 +62,10 @@ def start(db, call, attempt, kind, at, hedge_after=0, probe_token=None):
     probe = probe_token if permission["status"] == "probe_leased" else None
     db.execute("INSERT INTO attempts VALUES(?,?,?,?,NULL,NULL,'running',?,NULL,NULL)",
                (attempt,call,kind,at,probe))
-    return result("attempt_started", attempt=attempt, deadline=basis["deadline"], probe=probe)
+    # The term accepted by this attempt is frozen; later shortenings never touch a
+    # commitment that did not accept them, so two terms can coexist in one envelope.
+    db.execute("INSERT INTO attempt_terms VALUES(?,?)", (attempt, term))
+    return result("attempt_started", attempt=attempt, deadline=term, probe=probe)
 
 
 def finish(db, attempt, finished, arrived, outcome, payload=None, effect=None):
@@ -78,6 +86,7 @@ def finish(db, attempt, finished, arrived, outcome, payload=None, effect=None):
     work = row(db,"SELECT * FROM attempts WHERE attempt=?",attempt)
     if not work or work["state"] != "running":
         return result("attempt_terminal_or_missing",attempt=attempt)
+    term = row(db,"SELECT deadline FROM attempt_terms WHERE attempt=?",attempt)
     basis = plan.envelope(db,work["call"])
     if finished < work["started"] or arrived < (plan.latest_activity(db,work["call"]) or 0):
         return result("attempt_evidence_stale",attempt=attempt)
@@ -86,11 +95,17 @@ def finish(db, attempt, finished, arrived, outcome, payload=None, effect=None):
     if work["probe"]:
         probe_outcome = outcome if outcome != "cancelled" else "timeout"
         probe_result = circuit.probe_result(db,work["probe"],arrived,probe_outcome)["status"]
-    eligible = (outcome == "success" and arrived < basis["deadline"] and not winner
+    # The term this attempt itself accepted (frozen at start, rebound only if the
+    # attempt explicitly accepted a shortening) is evidence of its own commitment.
+    own_term = term["deadline"] if term else plan.effective_deadline(db, work["call"])
+    # The envelope's effective deadline is the only live budget: a returned tail
+    # cannot be resurrected by a reply carrying an un-accepted old-deadline term.
+    effective = plan.effective_deadline(db, work["call"])
+    eligible = (outcome == "success" and arrived < effective and not winner
                 and probe_result in (None,"circuit_closed") and not sealed_lineage(db,work["call"]))
     status = "winner_selected" if eligible else (
         "loser" if winner and outcome == "success" else
-        "late_success" if outcome == "success" and arrived >= basis["deadline"] else
+        "late_success" if outcome == "success" and arrived >= effective else
         "fenced_success" if outcome == "success" else outcome)
     db.execute("UPDATE attempts SET finished=?,arrived=?,state=?,payload=?,effect=? WHERE attempt=?",
                (finished,arrived,status,payload,effect,attempt))
@@ -99,7 +114,9 @@ def finish(db, attempt, finished, arrived, outcome, payload=None, effect=None):
     elif effect:
         db.execute("INSERT INTO undo_obligations VALUES(?,?,?,?,0,'pending',NULL)",
                    (effect,attempt,arrived,arrived))
-    return result(status, attempt=attempt, compensation=effect if not eligible else None,
+    return result(status, attempt=attempt, accepted_deadline=own_term,
+                  effective_deadline=effective,
+                  compensation=effect if not eligible else None,
                   probe_result=probe_result)
 
 
