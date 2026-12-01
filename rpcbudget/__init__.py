@@ -8,8 +8,14 @@ OPERATIONS = {
     "root": ("plan", plan.root), "split": ("plan", plan.split), "release": ("plan", plan.release),
     "policy": ("circuit", circuit.policy), "sample": ("circuit", circuit.sample),
     "permit": ("circuit", circuit.permit), "probe_result": ("circuit", circuit.probe_result),
+    "health_complete": ("circuit", circuit.record_complete),
+    "health_censor": ("circuit", circuit.record_censor),
     "start": ("race", race.start), "finish": ("race", race.finish),
-    "compensate": ("race", race.compensate), "declare": ("commit", commitment.declare),
+    "cancel": ("race", race.cancel),
+    "observe_endpoint": ("race", race.observe_endpoint),
+    "compensate": ("race", race.compensate),
+    "experiment_plan": ("circuit", circuit.experiment_plan),
+    "experiment_complete": ("circuit", circuit.experiment_complete), "declare": ("commit", commitment.declare),
     "seal": ("commit", commitment.seal),
 }
 
